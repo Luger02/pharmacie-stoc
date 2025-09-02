@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gestion de Stock — Pharmacie</title>
+  <style>
+    :root{
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted:#6b7280;
+      --primary:#2563eb;
+      --primary-600:#1d4ed8;
+      --danger:#dc2626;
+      --success:#16a34a;
+      --border:#e5e7eb;
+      --shadow: 0 8px 24px rgba(0,0,0,.07);
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --bg:#0b1020;
+        --card:#0f172a;
+        --text:#e5e7eb;
+        --muted:#9ca3af;
+        --primary:#60a5fa;
+        --primary-600:#3b82f6;
+        --danger:#f87171;
+        --success:#34d399;
+        --border:#1f2937;
+        --shadow: 0 8px 24px rgba(0,0,0,.35);
+      }
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg); color: var(--text);
+    }
+    .container{
+      max-width: 1100px; margin: 24px auto; padding: 16px;
+    }
+    .app{
+      background: var(--card); border:1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    header{
+      display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap; margin-bottom: 8px;
+    }
+    .title{
+      display:flex; align-items:center; gap:10px;
+    }
+    .title .logo{
+      width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background: linear-gradient(135deg,var(--primary),var(--primary-600)); color:white; font-weight:700;
+      box-shadow: 0 6px 14px rgba(37,99,235,.4);
+    }
+    h1{font-size: clamp(20px, 3vw, 28px); margin:0}
+    .actions{
+      display:flex; gap:8px; flex-wrap:wrap;
+    }
+    button, .btn{
+      appearance:none; border:1px solid transparent; background: var(--primary); color:white; padding:10px 14px; border-radius: 12px; cursor:pointer; font-weight:600;
+      transition:.2s transform ease, .2s background ease, .2s opacity ease;
+    }
+    button:hover{transform: translateY(-1px);}
+    .btn-outline{ background:transparent; color:var(--text); border-color: var(--border); }
+    .btn-danger{ background:var(--danger); }
+    .btn-success{ background:var(--success); }
+
+    .grid{
+      display:grid; gap:12px; grid-template-columns: repeat(12, 1fr);
+    }
+    .card{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; box-shadow: var(--shadow); }
+    .muted{ color: var(--muted); font-size: 13px; }
+
+    /* Form */
+    form#drug-form{ display:grid; gap:10px; grid-template-columns: repeat(12, 1fr); align-items:end; }
+    form#drug-form .field{ display:flex; flex-direction:column; gap:6px; grid-column: span 3; }
+    form#drug-form .field.w-6{ grid-column: span 6; }
+    form#drug-form .field.w-12{ grid-column: span 12; }
+    label{ font-size: 13px; color: var(--muted); }
+    input, select{ width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); background: transparent; color: var(--text); }
+    input:focus{ outline:2px solid var(--primary-600); border-color: transparent; }
+
+    /* Filters */
+    .filters{ display:grid; gap:10px; grid-template-columns: repeat(12, 1fr); align-items:end; }
+    .filters .field{ grid-column: span 4; }
+
+    /* Table */
+    .table-wrap{ overflow:auto; border:1px solid var(--border); border-radius:14px; }
+    table{ width:100%; border-collapse: collapse; min-width: 720px; }
+    thead th{ position:sticky; top:0; background: var(--card); border-bottom:1px solid var(--border); text-align:left; font-size:13px; color:var(--muted); padding:12px; }
+    tbody td{ border-top:1px solid var(--border); padding:14px 12px; }
+    tbody tr:hover{ background: rgba(0,0,0,.03); }
+    .right{ text-align:right; }
+    .actions-col{ display:flex; gap:6px; }
+
+    .sum{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 0; }
+    .sum .pill{ background: rgba(99,102,241,.12); padding:8px 12px; border-radius:999px; font-weight:700; }
+
+    /* Dialog */
+    dialog{ border:none; padding:0; background:transparent; }
+    .modal{ background:var(--card); border:1px solid var(--border); border-radius:14px; box-shadow: var(--shadow); width:min(560px, 92vw); padding:16px; }
+    .modal header{ margin-bottom:10px; }
+
+    /* Chips */
+    .chip{ display:inline-flex; align-items:center; gap:8px; border:1px solid var(--border); padding:6px 10px; border-radius:999px; font-size:12px; }
+
+    @media (max-width: 860px){
+      form#drug-form .field{ grid-column: span 6; }
+      .filters .field{ grid-column: span 6; }
+    }
+    @media (max-width: 520px){
+      form#drug-form .field, .filters .field{ grid-column: span 12; }
+      .actions{ width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app">
+      <header>
+        <div class="title">
+          <div class="logo">💊</div>
+          <div>
+            <h1>Gestion de stock — Pharmacie</h1>
+            <div class="muted">Interface moderne, réactive et 100% en français</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btn-export" title="Exporter vers Excel (CSV)">Télécharger Excel</button>
+          <button id="btn-reset" class="btn-outline" title="Réinitialiser les données">Réinitialiser</button>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="form-title">
+        <h2 id="form-title" style="margin-top:0">➕ Ajouter / modifier un médicament</h2>
+        <form id="drug-form" autocomplete="off">
+          <div class="field w-6">
+            <label for="name">Nom du médicament</label>
+            <input list="suggestions" id="name" placeholder="ex: Paracétamol 500mg" required />
+            <datalist id="suggestions"></datalist>
+          </div>
+          <div class="field">
+            <label for="quantity">Quantité</label>
+            <input id="quantity" type="number" min="0" step="1" placeholder="0" required />
+          </div>
+          <div class="field">
+            <label for="price">Prix (DA)</label>
+            <input id="price" type="number" min="0" step="0.01" placeholder="0.00" required />
+          </div>
+          <div class="field">
+            <label for="expiry">Date d'expiration</label>
+            <input id="expiry" type="date" required />
+          </div>
+          <div class="field">
+            <label for="value">💰 Valeur</label>
+            <input id="value" type="text" placeholder="Calculée automatiquement" readonly />
+          </div>
+          <div class="field w-12">
+            <button type="submit" id="btn-submit">Ajouter au stock</button>
+          </div>
+        </form>
+        <div class="muted">Astuce : commencer à taper pour voir des suggestions. Les données sont enregistrées localement (navigateur).</div>
+      </section>
+
+      <section class="card" aria-labelledby="filters-title" style="margin-top:16px;">
+        <h2 id="filters-title" style="margin-top:0">🔎 Recherche & filtres</h2>
+        <div class="filters">
+          <div class="field">
+            <label for="search">Recherche par nom</label>
+            <input id="search" placeholder="Tapez pour filtrer…" />
+          </div>
+          <div class="field">
+            <label for="filter-exp">Expirant avant le</label>
+            <input id="filter-exp" type="date" />
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button id="btn-clear" class="btn-outline" type="button">Effacer les filtres</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="table-title" style="margin-top:16px;">
+        <div class="sum">
+          <h2 id="table-title" style="margin:0">📦 Stock actuel</h2>
+          <div class="pill"><span id="sum">0</span> DA</div>
+        </div>
+        <div class="table-wrap">
+          <table id="table" aria-describedby="table-title">
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Qté</th>
+                <th>Prix (DA)</th>
+                <th>Valeur (DA)</th>
+                <th>Expiration</th>
+                <th>Ajouté le</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="chip" id="chip-total">Total articles : <strong style="margin-left:6px" id="chip-count">0</strong></span>
+          <span class="chip" id="chip-expiring">Expirant bientôt : <strong style="margin-left:6px" id="chip-exp">0</strong></span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal Edition -->
+  <dialog id="edit-dialog">
+    <div class="modal">
+      <header>
+        <h3 style="margin:0">✏️ Modifier le médicament</h3>
+      </header>
+      <form id="edit-form" class="grid" style="grid-template-columns: repeat(12, 1fr); gap:10px;">
+        <div class="field w-6">
+          <label for="edit-name">Nom</label>
+          <input id="edit-name" required />
+        </div>
+        <div class="field">
+          <label for="edit-qty">Qté</label>
+          <input id="edit-qty" type="number" min="0" step="1" required />
+        </div>
+        <div class="field">
+          <label for="edit-price">Prix (DA)</label>
+          <input id="edit-price" type="number" min="0" step="0.01" required />
+        </div>
+        <div class="field">
+          <label for="edit-exp">Expiration</label>
+          <input id="edit-exp" type="date" required />
+        </div>
+        <div class="field w-12" style="display:flex; gap:8px;">
+          <button class="btn-success" type="submit">Enregistrer</button>
+          <button type="button" class="btn-outline" id="edit-cancel">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const fmt = n => (Number(n)||0).toLocaleString('fr-DZ', {maximumFractionDigits:2});
+
+    const STORAGE_KEY = 'pharma_stock_v1';
+    let editingId = null; // id en édition
+
+    const state = {
+      items: [], // {id, name, qty, price, expiry, createdAt}
+      filtered: []
+    };
+
+    const SUGGESTIONS = [
+      'Paracétamol 500mg','Ibuprofène 400mg','Amoxicilline 1g','Vitamine C 1g',
+      'Oméprazole 20mg','Aspirine 100mg','Cétirizine 10mg','Diclofénac 50mg',
+      'Metformine 850mg','Lévothyroxine 50µg','Loratadine 10mg','Azithromycine 500mg'
+    ];
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        state.items = raw ? JSON.parse(raw) : [];
+      }catch(e){ state.items = []; }
+      state.filtered = [...state.items];
+      paint();
+      fillSuggestions();
+    }
+
+    function save(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+    }
+
+    function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
+
+    function addItem({name, qty, price, expiry}){
+      const exists = state.items.find(i => i.name.toLowerCase() === name.toLowerCase() && i.expiry === expiry);
+      if(exists){
+        exists.qty += qty;
+        exists.price = price; // on garde le dernier prix
+      }else{
+        state.items.push({ id: uid(), name, qty, price, expiry, createdAt: new Date().toISOString() });
+      }
+      save();
+      filter();
+      $('#drug-form').reset();
+      $('#value').value = '';
+      $('#name').focus();
+    }
+
+    function updateItem(id, patch){
+      const it = state.items.find(i=>i.id===id);
+      if(!it) return;
+      Object.assign(it, patch);
+      save();
+      filter();
+    }
+
+    function deleteItem(id){
+      state.items = state.items.filter(i=>i.id!==id);
+      save();
+      filter();
+    }
+
+    function computeValue(it){ return (Number(it.qty)||0) * (Number(it.price)||0); }
+
+    function paint(){
+      const tbody = $('#table tbody');
+      tbody.innerHTML = '';
+      for(const it of state.filtered){
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${it.name}</td>
+          <td class="right">${fmt(it.qty)}</td>
+          <td class="right">${fmt(it.price)}</td>
+          <td class="right">${fmt(computeValue(it))}</td>
+          <td>${it.expiry}</td>
+          <td>${new Date(it.createdAt).toLocaleDateString('fr-DZ')}</td>
+          <td class="actions-col">
+            <button class="btn-outline" data-act="edit" data-id="${it.id}">Modifier</button>
+            <button class="btn-danger" data-act="del" data-id="${it.id}">Supprimer</button>
+          </td>`;
+        tbody.appendChild(tr);
+      }
+      const sum = state.filtered.reduce((a,b)=> a + computeValue(b), 0);
+      $('#sum').textContent = fmt(sum);
+      $('#chip-count').textContent = fmt(state.filtered.length);
+      const soon = state.filtered.filter(i => daysUntil(i.expiry) <= 30).length;
+      $('#chip-exp').textContent = fmt(soon);
+    }
+
+    function daysUntil(isoDate){
+      const d = new Date(isoDate);
+      const now = new Date();
+      return Math.ceil((d - new Date(now.getFullYear(), now.getMonth(), now.getDate()))/86400000);
+    }
+
+    function filter(){
+      const q = $('#search').value.trim().toLowerCase();
+      const expBefore = $('#filter-exp').value;
+      state.filtered = state.items.filter(i=>{
+        const byName = !q || i.name.toLowerCase().includes(q);
+        const byDate = !expBefore || (i.expiry && i.expiry <= expBefore);
+        return byName && byDate;
+      });
+      paint();
+    }
+
+    function fillSuggestions(){
+      const dl = $('#suggestions');
+      dl.innerHTML = '';
+      const names = new Set([...SUGGESTIONS, ...state.items.map(i=>i.name)]);
+      for(const n of names){
+        const opt = document.createElement('option'); opt.value = n; dl.appendChild(opt);
+      }
+    }
+
+    // Export CSV (compatible Excel)
+    function exportCSV(){
+      const headers = ['Nom','Quantité','Prix (DA)','Valeur (DA)','Expiration','Ajouté le'];
+      const rows = state.filtered.map(i=>[
+        escapeCSV(i.name), i.qty, i.price, computeValue(i), i.expiry, new Date(i.createdAt).toLocaleString('fr-DZ')
+      ]);
+      const csv = [headers.map(escapeCSV).join(','), ...rows.map(r=>r.join(','))].join('\n');
+      const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'stock_pharmacie.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    function escapeCSV(v){
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? '"'+ s.replace(/"/g,'""') +'"' : s;
+    }
+
+    // Events
+    $('#drug-form').addEventListener('input', e=>{
+      if(e.target.id==='quantity' || e.target.id==='price'){
+        const qty = Number($('#quantity').value||0);
+        const price = Number($('#price').value||0);
+        $('#value').value = fmt(qty * price) + ' DA';
+      }
+    });
+
+    $('#drug-form').addEventListener('submit', e=>{
+      e.preventDefault();
+      const name = $('#name').value.trim();
+      const qty = Number($('#quantity').value||0);
+      const price = Number($('#price').value||0);
+      const expiry = $('#expiry').value;
+      if(!name || !expiry) return;
+      addItem({name, qty, price, expiry});
+      fillSuggestions();
+    });
+
+    $('#table').addEventListener('click', e=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const id = btn.dataset.id;
+      const act = btn.dataset.act;
+      if(act==='del'){
+        if(confirm('Supprimer cet élément ?')) deleteItem(id);
+      } else if(act==='edit'){
+        openEdit(id);
+      }
+    });
+
+    function openEdit(id){
+      editingId = id;
+      const it = state.items.find(i=>i.id===id);
+      if(!it) return;
+      $('#edit-name').value = it.name;
+      $('#edit-qty').value = it.qty;
+      $('#edit-price').value = it.price;
+      $('#edit-exp').value = it.expiry;
+      $('#edit-dialog').showModal();
+    }
+
+    $('#edit-cancel').addEventListener('click', ()=> $('#edit-dialog').close());
+
+    $('#edit-form').addEventListener('submit', e=>{
+      e.preventDefault();
+      updateItem(editingId, {
+        name: $('#edit-name').value.trim(),
+        qty: Number($('#edit-qty').value||0),
+        price: Number($('#edit-price').value||0),
+        expiry: $('#edit-exp').value
+      });
+      $('#edit-dialog').close();
+      fillSuggestions();
+    });
+
+    $('#search').addEventListener('input', filter);
+    $('#filter-exp').addEventListener('change', filter);
+    $('#btn-clear').addEventListener('click', ()=>{ $('#search').value=''; $('#filter-exp').value=''; filter(); });
+
+    $('#btn-export').addEventListener('click', exportCSV);
+
+    $('#btn-reset').addEventListener('click', ()=>{
+      if(confirm('Voulez-vous vraiment réinitialiser toutes les données ?')){
+        state.items = []; save(); filter(); fillSuggestions();
+      }
+    });
+
+    // Init
+    load();
+  </script>
+
+  <!-- Firebase SDKs (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore-compat.js"></script>
+
+  <script>
+    // === Firebase config (from your project) ===
+    const firebaseConfig = 
+{"apiKey": "AIzaSyAhFQo7om9lgAVTWWBVHawrdEsnMbAqbCw", "authDomain": "pharmacie-stock-784f0.firebaseapp.com", "projectId": "pharmacie-stock-784f0", "storageBucket": "pharmacie-stock-784f0.firebasestorage.app", "messagingSenderId": "975772260758", "appId": "1:975772260758:web:63af7e790c50002bd3e5b7", "measurementId": "G-4W6XEM123Z"};
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+  </script>
+
+  <script>
+    // === Firestore integration ===
+    // We override load/addItem/updateItem/deleteItem to use Firestore as the source of truth.
+    const COL = db.collection('items');
+
+    function docToItem(doc) { 
+      const d = doc.data() || {};
+      return { id: doc.id, name: d.name || '', qty: Number(d.qty||0), price: Number(d.price||0), expiry: d.expiry || '', createdAt: d.createdAt || new Date().toISOString() }; 
+    }
+
+    let _unsubscribe = null;
+    async function load() { 
+      try { 
+        if (_unsubscribe) _unsubscribe();
+        _unsubscribe = COL.orderBy('createdAt','desc').onSnapshot(snap => { 
+          state.items = snap.docs.map(docToItem);
+          state.filtered = [...state.items];
+          paint();
+          fillSuggestions();
+        });
+      } catch(e) {
+        console.error('Firestore load error:', e);
+        try{ 
+          const raw = localStorage.getItem(STORAGE_KEY);
+          state.items = raw ? JSON.parse(raw) : [];
+          state.filtered = [...state.items];
+          paint(); fillSuggestions();
+        }catch(_){}
+      }
+    }
+
+    function save() { 
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items)); } catch(_) {}
+    }
+
+    async function addItem({name, qty, price, expiry}) { 
+      try { 
+        const exists = state.items.find(i => i.name.toLowerCase()===name.toLowerCase() && i.expiry===expiry);
+        if (exists) { 
+          const newQty = Number(exists.qty||0) + Number(qty||0);
+          await COL.doc(exists.id).update({ qty: newQty, price: Number(price||0) });
+        } else {
+          await COL.add({ name, qty: Number(qty||0), price: Number(price||0), expiry, createdAt: new Date().toISOString() });
+        }
+        $('#drug-form').reset(); $('#value').value = ''; $('#name').focus();
+      } catch(e) { 
+        console.error('Firestore add error:', e);
+        alert("Erreur: impossible d'enregistrer dans la base de données. Vérifiez la configuration Firebase.");
+      }
+    }
+
+    async function updateItem(id, patch) {
+      try { 
+        const toWrite = {}
+        if (patch.name !== undefined) toWrite.name = patch.name;
+        if (patch.qty !== undefined) toWrite.qty = Number(patch.qty||0);
+        if (patch.price !== undefined) toWrite.price = Number(patch.price||0);
+        if (patch.expiry !== undefined) toWrite.expiry = patch.expiry;
+        await COL.doc(id).update(toWrite);
+      } catch(e) { 
+        console.error('Firestore update error:', e);
+        alert("Erreur: mise à jour échouée.");
+      }
+    }
+
+    async function deleteItem(id) {
+      try { 
+        await COL.doc(id).delete();
+      } catch(e) { 
+        console.error('Firestore delete error:', e);
+        alert("Erreur: suppression échouée.");
+      }
+    }
+  </script>
+
+</body>
+</html>
+
